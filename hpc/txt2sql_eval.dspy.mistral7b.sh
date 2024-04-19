@@ -1,7 +1,7 @@
 #!/bin/bash -l
 #$ -N mistral_txt2SQL_eval
 # Max run time in H:M:S
-#$ -l h_rt=3:00:0
+#$ -l h_rt=1:00:0
 # Memory
 #$ -l mem=32G
 #$ -l gpu=1
@@ -24,12 +24,10 @@ AACT_USER=${AACT_USER//$'\r'}
 AACT_PWD=${AACT_PWD//$'\r'}
 HF_TOKEN=${HF_TOKEN//$'\r'}
 
+MODEL=mistralai/Mistral-7B-Instruct-v0.2
 
 pip install poetry
-
-# Arize tracing
-ssh -L 6006:myriad.rc.ucl.ac.uk:6006 rmhijpo@ssh-gateway.ucl.ac.uk -f
-poetry run python -m vllm.entrypoints.openai.api_server --model mistralai/Mistral-7B-Instruct-v0.2 --port 8000 --dtype half --enforce-eager &
+poetry run python -m vllm.entrypoints.openai.api_server --model $MODEL --port 8000 --dtype half --enforce-eager &
 echo I am going to sleep
 sleep 5m # Go to sleep so I vLLM server has time to start.
 echo I am awake
@@ -39,5 +37,5 @@ ruse --stdout --time=600 -s poetry run python ./src/txt2sql/txt2sql_dspy_test.py
 -triplets  ./src/txt2sql/txt2_sql_eval_triplets.tsv \
 -output_dir ./results/txt2sql/ \
 -hf $HF_TOKEN \
--vllm mistralai/Mistral-7B-Instruct-v0.2 \
+-vllm $MODEL \
 -stop '[INST]' '[/INST]'
