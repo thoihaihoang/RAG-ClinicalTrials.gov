@@ -1,7 +1,7 @@
 #!/bin/bash -l
-#$ -N ReAct
+#$ -N ReAct_mistral
 # Max run time in H:M:S
-#$ -l h_rt=0:30:0
+#$ -l h_rt=0:10:0
 # Memory
 #$ -l mem=48G
 #$ -l gpu=1
@@ -34,7 +34,8 @@ echo I am going to sleep
 sleep 1m # Go to sleep so I vLLM server has time to start.
 echo I am awake
 ruse --stdout --time=600 -s \
-poetry run python ./src/rag/ReAct.py 
+poetry run python ./src/rag/ReAct.py -vllm $MODEL -port $PORT
+
 # -user $AACT_USER -pwd $AACT_PWD \
 # -sql_query_template ./src/txt2sql/sql_queries_template.yaml \
 # -triplets  ./src/txt2sql/txt2_sql_eval_triplets.tsv \
