@@ -1,11 +1,11 @@
 #!/bin/bash -l
-#$ -N ReAct
+#$ -N ReAct_mistral
 # Max run time in H:M:S
 #$ -l h_rt=0:30:0
 # Memory
 #$ -l mem=48G
 #$ -l gpu=1
-
+#$ -ac allow=EFL
 
 # workig directory. Use #S -cwd to use current working dir
 #$ -wd /home/rmhijpo/Scratch/ctgov_rag/
@@ -26,15 +26,47 @@ AACT_PWD=${AACT_PWD//$'\r'}
 HF_TOKEN=${HF_TOKEN//$'\r'}
 
 MODEL=mistralai/Mistral-7B-Instruct-v0.2
+MODEL_NAME=mistral7b
 PORT=8042
 
+export VLLM_TRACE_FUNCTION=1
+
 pip install poetry
-poetry run python -m vllm.entrypoints.openai.api_server --model $MODEL --trust-remote-code --port $PORT --dtype half --enforce-eager --gpu-memory-utilization 0.95 &
+echo #---- Enviromental config
+poetry run python collect_env.py
+echo #------------------------
+poetry run python -m vllm.entrypoints.openai.api_server --model $MODEL --trust-remote-code --port $PORT --dtype half --enforce-eager \
+--gpu-memory-utilization 0.90 &
+# --max-model-len 7500 \
 echo I am going to sleep
-sleep 1m # Go to sleep so I vLLM server has time to start.
+sleep 5m # Go to sleep so I vLLM server has time to start.
 echo I am awake
 ruse --stdout --time=600 -s \
-poetry run python ./src/rag/ReAct.py 
+poetry run python ./src/rag/ReAct.py -vllm $MODEL -port $PORT \
+-i ./data/ctGov.questioner.mistral7b.tsv \
+-o ./results/ReAct/ctGov.questioner.ReAct.$MODEL_NAME.all.tsv \
+-m all
+
+ruse --stdout --time=600 -s \
+poetry run python ./src/rag/ReAct.py -vllm $MODEL -port $PORT \
+-i ./data/ctGov.questioner.mistral7b.tsv \
+-o ./results/ReAct/ctGov.questioner.ReAct.$MODEL_NAME.sql_only.tsv \
+-m sql_only
+
+ruse --stdout --time=600 -s \
+poetry run python ./src/rag/ReAct.py -vllm $MODEL -port $PORT \
+-i ./data/ctGov.questioner.mistral7b.tsv \
+-o ./results/ReAct/ctGov.questioner.ReAct.$MODEL_NAME.kg_only.tsv \
+-m kg_only
+
+ruse --stdout --time=600 -s \
+poetry run python ./src/rag/ReAct.py -vllm $MODEL -port $PORT \
+-i ./data/ctGov.questioner.mistral7b.tsv \
+-o ./results/ReAct/ctGov.questioner.ReAct.$MODEL_NAME.cypher_only.tsv \
+-m cypher_only
+
+echo ReAct $MODEL_NAME competed!
+
 # -user $AACT_USER -pwd $AACT_PWD \
 # -sql_query_template ./src/txt2sql/sql_queries_template.yaml \
 # -triplets  ./src/txt2sql/txt2_sql_eval_triplets.tsv \
