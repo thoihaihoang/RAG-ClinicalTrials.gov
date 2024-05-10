@@ -4,7 +4,7 @@
 #$ -l h_rt=2:0:0
 # Memory
 #$ -l mem=50G
-#$ -l gpu=4
+#$ -l gpu=2
 #$ -ac allow=EFL
 
 # workig directory. Use #S -cwd to use current working dir
@@ -30,21 +30,22 @@ HF_TOKEN=${HF_TOKEN//$'\r'}
 #CRITIC=TheBloke/meditron-7B-GPTQ
 # GENERATOR=TheBloke/Llama-2-13B-GPTQ
 # CRITIC=TheBloke/Llama-2-13B-GPTQ
-GENERATOR=meta-llama/Meta-Llama-3-8B-Instruct
-CRITIC=meta-llama/Meta-Llama-3-8B-Instruct
+
+MODEL=meta-llama/Meta-Llama-3-8B-Instruct
 
 
 pip install poetry
-poetry run python -m vllm.entrypoints.openai.api_server --model $GENERATOR --port 8031 --dtype half --enforce-eager \
---max-model-len 5000 \
---tensor-parallel-size 4 \
---gpu-memory-utilization 0.45 &
+echo #---- Enviromental config
+poetry run python collect_env.py
+echo #------------------------
 
-poetry run python -m vllm.entrypoints.openai.api_server --model $CRITIC --port 8032 --dtype half --enforce-eager \
---max-model-len 5000 \
---tensor-parallel-size 4 \
---gpu-memory-utilization 0.45 &
+export CUDA_VISIBLE_DEVICES=0
+poetry run python -m vllm.entrypoints.openai.api_server --model $MODEL --trust-remote-code --port 8033 --dtype half --enforce-eager --gpu-memory-utilization 0.80 &
 
+sleep 5m 
+
+export CUDA_VISIBLE_DEVICES=1
+poetry run python -m vllm.entrypoints.openai.api_server --model $MODEL --trust-remote-code --port 8034 --dtype half --enforce-eager --gpu-memory-utilization 0.80 &
 
 echo I am going to sleep
 sleep 5m # Go to sleep so I vLLM server has time to start.
@@ -54,12 +55,14 @@ echo I am awake
 ruse --stdout --time=150 -s \
 poetry run python ./src/evaluation/RAGAS.py ./data/RAGA_testset.llama3_8.csv \
     -user $MONGODB_USER -pwd $MONGODB_PWD -db ctGov -c trialgpt \
-    -n 100 -size 2000 \
+    -n 25 -size 2000 \
     -hf $HF_TOKEN \
-    -ports 8031 8032 \
-    --generator $GENERATOR \
-    --critic $CRITIC \
-    --embeddings sentence-transformers/all-mpnet-base-v2 \
+    -ports 8033 8034 \
+    --generator $MODEL \
+    --critic $MODEL \
+    --embeddings all-MiniLM-L6-v2 \
     -test_size 50 -s 0.4 -r 0.4 -mc 0.2
 
 #  --embeddings all-MiniLM-L6-v2 \
+#  --embeddings BAAI/bge-small-en-v1.5 \
+#  --embeddings sentence-transformers/all-mpnet-base-v2 \
