@@ -55,14 +55,10 @@ echo I am awake
 ruse --stdout --time=150 -s \
 poetry run python ./src/evaluation/RAGAS.py ./data/RAGA_testset.llama3_8.csv \
     -user $MONGODB_USER -pwd $MONGODB_PWD -db ctGov -c trialgpt \
-    -n 25 -size 2000 \
+    -n 500 -size 2000 \
     -hf $HF_TOKEN \
     -ports 8033 8034 \
     --generator $MODEL \
     --critic $MODEL \
     --embeddings all-MiniLM-L6-v2 \
-    -test_size 50 -s 0.4 -r 0.4 -mc 0.2
-
-#  --embeddings all-MiniLM-L6-v2 \
-#  --embeddings BAAI/bge-small-en-v1.5 \
-#  --embeddings sentence-transformers/all-mpnet-base-v2 \
+    -test_size 250 -s 0.8 -r 0.2 -mc 0.0
